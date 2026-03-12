@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!-- <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -218,5 +218,241 @@
     }
   </script>
 
+</body>
+</html> -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Report Center | Corporate & Academic</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Roboto, sans-serif; }
+
+    body {
+      background: radial-gradient(circle at top left, #0f172a, #1e293b);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .card {
+      background: white;
+      width: 100%;
+      max-width: 450px;
+      padding: 30px;
+      border-radius: 24px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      text-align: center;
+    }
+
+    .tabs {
+      display: flex;
+      background: #f1f5f9;
+      padding: 5px;
+      border-radius: 12px;
+      margin-bottom: 25px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      color: #64748b;
+      background: transparent;
+      transition: all 0.3s ease;
+    }
+
+    .tab-btn.active[data-type="employee"] { background: #2563eb; color: white; }
+    .tab-btn.active[data-type="student"] { background: #7c3aed; color: white; }
+
+    .content-section { display: none; }
+    .content-section.active { display: block; }
+
+    h2 { font-size: 22px; color: #1e293b; margin-bottom: 5px; }
+    p.subtitle { color: #64748b; font-size: 14px; margin-bottom: 25px; }
+
+    .file-input-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: 2px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 35px 20px;
+      margin-bottom: 20px;
+      cursor: pointer;
+      background: #f8fafc;
+      transition: 0.3s;
+    }
+
+    /* Dynamic Border Colors */
+    .employee-zone:hover { border-color: #2563eb; background: #eff6ff; }
+    .student-zone:hover { border-color: #7c3aed; background: #f5f3ff; }
+
+    .upload-icon { font-size: 40px; margin-bottom: 10px; }
+    input[type="file"] { display: none; }
+    .file-label { font-size: 14px; font-weight: 500; color: #475569; }
+
+    button.generate-btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      color: white;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn-employee { background: #2563eb; }
+    .btn-employee:hover { background: #1d4ed8; }
+    .btn-student { background: #7c3aed; }
+    .btn-student:hover { background: #6d28d9; }
+
+    button:disabled { background: #94a3b8 !important; cursor: not-allowed; }
+
+    .status { margin-top: 20px; font-size: 14px; font-weight: 500; min-height: 20px; }
+    .success { color: #059669; }
+    .error { color: #dc2626; }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="tab-btn active" data-type="employee" onclick="switchTab('employee')">Employee</button>
+      <button class="tab-btn" data-type="student" onclick="switchTab('student')">Student</button>
+    </div>
+
+    <div id="employee-section" class="content-section active">
+      <h2>Employee Generator</h2>
+      <p class="subtitle">Upload text logs for corporate reports</p>
+      <label class="file-input-wrapper employee-zone">
+        <span class="upload-icon">👤</span>
+        <span class="file-label" id="empLabel">Select Employee TXT file</span>
+        <input type="file" id="empInput" accept=".txt" onchange="handleFileChange('emp')" />
+      </label>
+      <button class="generate-btn btn-employee" id="empBtn" onclick="processReport('employee')">Generate Excel</button>
+    </div>
+
+    <div id="student-section" class="content-section">
+      <h2>Student Generator</h2>
+      <p class="subtitle">Upload academic records for student reports</p>
+      <label class="file-input-wrapper student-zone">
+        <span class="upload-icon">🎓</span>
+        <span class="file-label" id="stuLabel">Select Student TXT file</span>
+        <input type="file" id="stuInput" accept=".txt" onchange="handleFileChange('stu')" />
+      </label>
+      <button class="generate-btn btn-student" id="stuBtn" onclick="processReport('student')">Generate Excel</button>
+    </div>
+
+    <div class="status" id="status"></div>
+  </div>
+
+  <script>
+    const config = {
+      employee: {
+        endpoint: "https://report-generator-ek2e.onrender.com/api/structured/download",
+        inputId: "empInput",
+        labelId: "empLabel",
+        btnId: "empBtn",
+        fileName: "Employee_Report.xlsx",
+        color: "#2563eb"
+      },
+      student: {
+        endpoint: "https://report-generator-ek2e.onrender.com/api/student/download",
+        inputId: "stuInput",
+        labelId: "stuLabel",
+        btnId: "stuBtn",
+        fileName: "Student_Report.xlsx",
+        color: "#7c3aed"
+      }
+    };
+
+    function switchTab(type) {
+      // Update Buttons
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('active');
+        if(btn.getAttribute('data-type') === type) btn.classList.add('active');
+      });
+
+      // Update Sections
+      document.querySelectorAll('.content-section').forEach(sec => sec.classList.remove('active'));
+      document.getElementById(`${type}-section`).classList.add('active');
+      
+      // Clear status when switching
+      document.getElementById('status').textContent = "";
+    }
+
+    function handleFileChange(prefix) {
+      const input = document.getElementById(`${prefix}Input`);
+      const label = document.getElementById(`${prefix}Label`);
+      const type = prefix === 'emp' ? 'employee' : 'student';
+
+      if (input.files.length > 0) {
+        label.textContent = input.files[0].name;
+        label.style.color = config[type].color;
+      }
+    }
+
+    async function processReport(type) {
+      const settings = config[type];
+      const fileInput = document.getElementById(settings.inputId);
+      const statusDiv = document.getElementById("status");
+      const btn = document.getElementById(settings.btnId);
+
+      const file = fileInput.files[0];
+      if (!file) {
+        statusDiv.textContent = "⚠ Please select a file first.";
+        statusDiv.className = "status error";
+        return;
+      }
+
+      btn.disabled = true;
+      statusDiv.textContent = `⏳ Processing ${type} report...`;
+      statusDiv.className = "status";
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      try {
+        const response = await fetch(settings.endpoint, {
+          method: "POST",
+          body: formData
+        });
+
+        if (!response.ok) throw new Error("Server error");
+
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = settings.fileName;
+        a.click();
+
+        statusDiv.textContent = "✅ Download complete!";
+        statusDiv.className = "status success";
+
+        // Reset
+        fileInput.value = "";
+        document.getElementById(settings.labelId).textContent = `Select ${type.charAt(0).toUpperCase() + type.slice(1)} TXT file`;
+        document.getElementById(settings.labelId).style.color = "#475569";
+
+        setTimeout(() => { statusDiv.textContent = ""; }, 4000);
+      } catch (err) {
+        statusDiv.textContent = "❌ Error: Could not connect to server.";
+        statusDiv.className = "status error";
+      }
+      btn.disabled = false;
+    }
+  </script>
 </body>
 </html>
